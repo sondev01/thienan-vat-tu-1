@@ -2,7 +2,7 @@
 """Phân tích tuổi nợ phải thu theo khách hàng.
 
 python tuoi_no.py phai_thu.csv --ngay 2027-01-04 -o tuoi_no.xlsx
-Cột: khach, chung_tu, han, so_tien
+Cột: khach, chung_tu, han, so_tien   (tùy chọn: da_tra, được trừ vào so_tien). Tiền khách ứng trước không tự bù trừ.
 """
 import argparse
 import datetime as dt
@@ -25,9 +25,15 @@ def main():
     p.add_argument("-o", "--ra", default="tuoi_no.xlsx")
     a = p.parse_args()
     moc = ngay(a.ngay)
-    dong, khach = [], {}
+    dong, khach, co, cb = [], {}, {}, []
     for d in doc_bang(a.bang, ["khach", "chung_tu", "han", "so_tien"]):
-        t, q = so(d, "so_tien"), (moc - ngay(d["han"], f"Dòng {d['_hang']}")).days
+        t, q = so(d, "so_tien") - so(d, "da_tra", 0.0), (moc - ngay(d["han"], f"Dòng {d['_hang']}")).days
+        khoa = (chu(d, "khach"), chu(d, "chung_tu"), chu(d, "han"), chu(d, "so_tien"))
+        if khoa in co:
+            cb.append(f"Dòng {d['_hang']} trùng dòng {co[khoa]} ({khoa[0]}, {khoa[1]}): kiểm tra có nhập hai lần không")
+        co.setdefault(khoa, d["_hang"])
+        if t < 0:
+            raise LoiDuLieu(f"Dòng {d['_hang']}: đã trả nhiều hơn số tiền. Khách trả trước thì để tệp riêng, không tự bù trừ")
         dong.append((chu(d, "khach"), chu(d, "chung_tu"), moc - dt.timedelta(q), t, max(q, 0), nhom_tuoi(q)))
         khach.setdefault(chu(d, "khach"), [0.0] * 5)[nhom_tuoi(q)] += t
     ds = sorted(khach.items(), key=lambda x: -sum(x[1][1:]))
@@ -54,6 +60,8 @@ def main():
     qh = sum(x[3] for x in dong if x[5])
     print(f"Đã ghi {a.ra}\n  Tổng phải thu {tong:,.0f}; quá hạn {qh:,.0f} ({qh / tong * 100 if tong else 0:.1f}%); "
           f"trên 90 ngày {sum(x[3] for x in dong if x[5] == 4):,.0f}")
+    for x in cb:
+        print("CẢNH BÁO:", x)
     for k, v in ds[:5]:
         if sum(v[1:]):
             print(f"  {k}: quá hạn {sum(v[1:]):,.0f}")

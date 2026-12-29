@@ -4,9 +4,11 @@
 python ra_mua_hang.py mua_hang.csv --nguong 50 --cua-so 30 -o ra_mua_hang.xlsx
 Cột: ngay, nha_cung_cap, noi_dung, so_tien   (tùy chọn: nguoi_chon, so_bao_gia, cong_trinh, ghi_chu)
 --nguong: mức phải trình duyệt, cùng đơn vị với so_tien. --cua-so: số ngày để cộng dồn đơn cùng nhà cung cấp, cùng công trình.
+Tên như "Cty TNHH Minh Phát" và "Công ty Minh Phát" được gộp làm một và báo để đối chiếu mã số thuế.
 Kết quả là dấu hiệu, không phải bằng chứng sai phạm.
 """
 import argparse
+import re
 
 from openpyxl import Workbook
 
@@ -25,6 +27,13 @@ def chia_nho(don, nguong, cua_so):
             nhom.append(x)
         kq.append(nhom)
     return [[x[3] for x in n] for n in kq if len(n) > 1 and sum(x[2] for x in n) >= nguong]
+
+
+def khoa_ncc(ten):
+    """Bỏ chữ chỉ loại hình doanh nghiệp để 'Cty TNHH Minh Phát' và 'Công ty Minh Phát' về cùng một khóa."""
+    bo = r"(cong_ty|cty|ct|tnhh|co_phan|cp|ctcp|mtv|mot_thanh_vien|hai_thanh_vien|dntn|doanh_nghiep_tu_nhan)"
+    k = re.sub(rf"(^|_){bo}(?=_|$)", "", re.sub(rf"(^|_){bo}(?=_|$)", "", chuan_hoa(ten))).strip("_")
+    return k or chuan_hoa(ten)
 
 
 def main():
@@ -52,7 +61,17 @@ def main():
         for y in x:
             y["co"].append(nhan)
 
-    don = [(x["n"], chuan_hoa(x["ncc"]) + "|" + chuan_hoa(x["ct"]), x["t"], i) for i, x in enumerate(ds)]
+    giua = sorted(y["t"] for y in ds)[len(ds) // 2]
+    lech = [y for y in ds if len(ds) > 3 and giua > 0 and (y["t"] >= 10000 * giua or 0 < y["t"] * 10000 <= giua)]
+    if lech:
+        them("NGHI NHẬP SAI ĐƠN VỊ TIỀN", "; ".join(f"dòng {y['h']}: {tien(y['t'])}" for y in lech), "Sửa về cùng đơn vị với --nguong rồi chạy lại; các dấu hiệu khác chưa đủ tin", lech, "nghi sai đơn vị", True)
+    ten_goc = {}
+    for y in ds:
+        ten_goc.setdefault(khoa_ncc(y["ncc"]), {})[chuan_hoa(y["ncc"])] = y["ncc"]
+    for v in ten_goc.values():
+        if len(v) > 1:
+            print("LƯU Ý: đã gộp các tên gần giống, đối chiếu mã số thuế trước khi kết luận:", "; ".join(v.values()))
+    don = [(x["n"], khoa_ncc(x["ncc"]) + "|" + chuan_hoa(x["ct"]), x["t"], i) for i, x in enumerate(ds)]
     for nhom in chia_nho(don, a.nguong, a.cua_so):
         x = [ds[i] for i in nhom]
         them("Nhiều đơn dưới ngưỡng, cộng lại vượt ngưỡng", f"{x[0]['ncc']}: {len(x)} đơn từ {x[0]['n']:%d/%m/%Y} đến {x[-1]['n']:%d/%m/%Y}, tổng "
@@ -66,7 +85,7 @@ def main():
         them(f"Dưới {a.so_bao_gia} báo giá", f"{len(it)} đơn, tổng {tien(sum(y['t'] for y in it))}", "Đơn nhỏ được miễn báo giá, hoặc nhà cung cấp độc quyền", it, "thiếu báo giá")
     lap = {}
     for y in ds:
-        lap.setdefault((chuan_hoa(y["ncc"]), y["t"]), []).append(y)
+        lap.setdefault((khoa_ncc(y["ncc"]), y["t"]), []).append(y)
     for v in lap.values():
         if len(v) > 1:
             ngay_nd = {}

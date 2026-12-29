@@ -37,6 +37,7 @@ Khi người dùng có số liệu, lập tệp CSV đúng cột rồi chạy c�
 python scripts/ra_mua_hang.py mua_hang.csv --nguong 50 --cua-so 30 -o ra_mua_hang.xlsx
 Cột: ngay, nha_cung_cap, noi_dung, so_tien   (tùy chọn: nguoi_chon, so_bao_gia, cong_trinh, ghi_chu)
 --nguong: mức phải trình duyệt, cùng đơn vị với so_tien. --cua-so: số ngày để cộng dồn đơn cùng nhà cung cấp, cùng công trình.
+Tên như "Cty TNHH Minh Phát" và "Công ty Minh Phát" được gộp làm một và báo để đối chiếu mã số thuế.
 Kết quả là dấu hiệu, không phải bằng chứng sai phạm.
 ```
 

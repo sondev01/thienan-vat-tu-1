@@ -12,6 +12,7 @@ description: Hỗ trợ chuyên viên vật tư tổng hợp nhu cầu, lập k�
 ## Kế hoạch mua
 
 Nhu cầu − tồn − đang về = cần mua. Gộp theo nhà cung cấp, giữ ngày cần từng công trình. Định mức lấy từ nguồn công ty hoặc thiết kế.
+dat_toi_thieu là mức đặt ít nhất, boi_so là quy cách bán nguyên cuộn, bao, xe. Trừ thời gian chờ kết quả thí nghiệm khỏi ngày cần.
 
 ## Mã vật tư
 
@@ -41,14 +42,16 @@ Khi người dùng có số liệu, lập tệp CSV đúng cột rồi chạy c�
 python scripts/ke_hoach_vat_tu.py --khoi-luong kl.csv --dinh-muc dm.csv --kho kho.csv -o vat_tu.xlsx
 kl.csv : ma_cv, khoi_luong, ngay_can
 dm.csv : ma_cv, ma_vt, ten_vt, dvt, dinh_muc, hao_hut   (hao_hut %; để 0 nếu định mức đã gồm hao hụt)
-kho.csv: ma_vt, ton, ngay_giao, dat_toi_thieu           (ngay_giao = số ngày lịch từ đặt đến về; tùy chọn)
+kho.csv: ma_vt, ton, ngay_giao, dat_toi_thieu, boi_so   (tùy chọn; ngay_giao = số ngày lịch từ đặt đến về)
+dat_toi_thieu: mức đặt ít nhất mỗi lần. boi_so: quy cách bán nguyên cuộn, bao, cây, xe; lượng đặt làm tròn lên theo số này.
+--nghi tệp ngày nghỉ (mỗi dòng một ngày hoặc 2027-02-04..2027-02-12): hạn đặt rơi vào Chủ nhật, ngày nghỉ thì lùi về trước.
 ```
 
 **Phân tích tuổi nợ phải thu theo khách hàng** (`scripts/tuoi_no.py`)
 
 ```text
 python scripts/tuoi_no.py phai_thu.csv --ngay 2027-01-04 -o tuoi_no.xlsx
-Cột: khach, chung_tu, han, so_tien
+Cột: khach, chung_tu, han, so_tien   (tùy chọn: da_tra, được trừ vào so_tien). Tiền khách ứng trước không tự bù trừ.
 ```
 
 ## Bàn giao
